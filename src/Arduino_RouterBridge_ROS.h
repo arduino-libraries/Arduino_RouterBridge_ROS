@@ -16,5 +16,6 @@
 #include "publisher.h"
 #include "subscriber.h"
 #include "service.h"
+#include "client.h"
 
 #endif //ROUTERBRIDGE_ROS_H

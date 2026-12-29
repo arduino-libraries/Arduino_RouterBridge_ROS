@@ -44,7 +44,7 @@ public:
             if (srv_list[i] == nullptr)
             {
                 auto* srv_ptr = new Service<SrvType>(service_name, callback, callback_arg, use_service_timestamps);
-                if (!srv_ptr->isRegistered()) return nullptr;
+                if (!srv_ptr->isRegistered()) {delete srv_ptr; return nullptr;}
                 srv_list[i] = srv_ptr;
                 return (Service<SrvType>*)srv_list[i];
             }
@@ -56,12 +56,12 @@ public:
     template <typename SrvType>
     Client<SrvType>* create_client(const char* service_name)
     {
-        for (int i=0; i<ROUTERBRIDGE_ROS_SRV_MAX; i++)
+        for (int i=0; i<ROUTERBRIDGE_ROS_SRV_CLI_MAX; i++)
         {
             if (cli_list[i] == nullptr)
             {
                 auto* cli_ptr = new Client<SrvType>(service_name);
-                if (!cli_ptr->isRegistered()) return nullptr;
+                if (!cli_ptr->isRegistered()) {delete cli_ptr; return nullptr;}
                 cli_list[i] = cli_ptr;
                 return (Client<SrvType>*)cli_list[i];
             }
@@ -78,7 +78,7 @@ public:
             if (pub_list[i] == nullptr)
             {
                 auto* pub_ptr = new Publisher<MsgType>(topic_name, qos_profile, use_publisher_timestamps);
-                if (!pub_ptr->isRegistered()) return nullptr;
+                if (!pub_ptr->isRegistered()) {delete pub_ptr; return nullptr;}
                 pub_list[i] = pub_ptr;
                 return (Publisher<MsgType>*)pub_list[i];
             }
@@ -99,7 +99,7 @@ public:
             if (sub_list[i] == nullptr)
             {
                 auto* sub_ptr = new Subscriber<MsgType>(topic_name, callback, callback_arg);
-                if (!sub_ptr->isSubscribed()) return nullptr;
+                if (!sub_ptr->isSubscribed()) {delete sub_ptr; return nullptr;}
                 sub_list[i] = sub_ptr;
                 return (Subscriber<MsgType>*)sub_list[i];
             }
@@ -216,10 +216,10 @@ public:
     }
 
 private:
-    PublisherInterface* pub_list[ROUTERBRIDGE_ROS_PUB_MAX];
-    SubscriberInterface* sub_list[ROUTERBRIDGE_ROS_SUB_MAX];
-    ServiceInterface* srv_list[ROUTERBRIDGE_ROS_SRV_MAX];
-    ClientInterface* cli_list[ROUTERBRIDGE_ROS_SRV_CLI_MAX];
+    PublisherInterface* pub_list[ROUTERBRIDGE_ROS_PUB_MAX]{};
+    SubscriberInterface* sub_list[ROUTERBRIDGE_ROS_SUB_MAX]{};
+    ServiceInterface* srv_list[ROUTERBRIDGE_ROS_SRV_MAX]{};
+    ClientInterface* cli_list[ROUTERBRIDGE_ROS_SRV_CLI_MAX]{};
 };
 
 inline void spin(Node* node) {

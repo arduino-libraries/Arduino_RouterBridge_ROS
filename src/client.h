@@ -12,8 +12,6 @@
 #ifndef ROUTERBRIDGE_ROS_CLIENT_H
 #define ROUTERBRIDGE_ROS_CLIENT_H
 
-#endif //ROUTERBRIDGE_ROS_CLIENT_H
-
 #include <Arduino_RouterBridge.h>
 #include "common.h"
 
@@ -75,3 +73,5 @@ namespace ros2ino
     };
 
 }
+
+#endif //ROUTERBRIDGE_ROS_CLIENT_H
