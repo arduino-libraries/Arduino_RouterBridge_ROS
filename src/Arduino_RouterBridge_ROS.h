@@ -17,5 +17,8 @@
 #include "subscriber.h"
 #include "service.h"
 #include "client.h"
+#include "action_common.h"
+#include "action_server.h"
+#include "action_client.h"
 
 #endif //ROUTERBRIDGE_ROS_H

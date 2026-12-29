@@ -21,7 +21,29 @@
 #include "subscriber.h"
 #include "service.h"
 #include "client.h"
+#include "action_server.h"
+#include "action_client.h"
 #include "builtin_interfaces/Time.h"
+
+namespace ros2ino { class Node; }
+
+namespace ros2ino_action {
+    template <typename ActionT>
+    Server<ActionT>* create_server(
+        ros2ino::Node* node,
+        const char* name,
+        typename Server<ActionT>::GoalCallback handle_goal,
+        typename Server<ActionT>::CancelCallback handle_cancel,
+        typename Server<ActionT>::AcceptedCallback handle_accepted,
+        void* callback_arg = nullptr,
+        bool use_timestamps = true);
+
+    template <typename ActionT>
+    Client<ActionT>* create_client(
+        ros2ino::Node* node,
+        const char* name,
+        bool use_timestamps = true);
+}
 
 namespace ros2ino {
 
@@ -215,18 +237,112 @@ public:
 
     }
 
+    void runActions() {
+
+        for (int i = 0; i < ROUTERBRIDGE_ROS_ACT_SRV_MAX; ++i)
+        {
+            if (act_srv_list[i] != nullptr)
+            {
+                act_srv_list[i]->process();
+            }
+        }
+
+        for (int i = 0; i < ROUTERBRIDGE_ROS_ACT_CLI_MAX; ++i)
+        {
+            if (act_cli_list[i] != nullptr)
+            {
+                act_cli_list[i]->process();
+            }
+        }
+
+    }
+
 private:
+    template <typename ActionT>
+    friend ros2ino_action::Server<ActionT>* ros2ino_action::create_server(
+        Node*,
+        const char*,
+        typename ros2ino_action::Server<ActionT>::GoalCallback,
+        typename ros2ino_action::Server<ActionT>::CancelCallback,
+        typename ros2ino_action::Server<ActionT>::AcceptedCallback,
+        void*,
+        bool);
+
+    template <typename ActionT>
+    friend ros2ino_action::Client<ActionT>* ros2ino_action::create_client(
+        Node*,
+        const char*,
+        bool);
+
     PublisherInterface* pub_list[ROUTERBRIDGE_ROS_PUB_MAX]{};
     SubscriberInterface* sub_list[ROUTERBRIDGE_ROS_SUB_MAX]{};
     ServiceInterface* srv_list[ROUTERBRIDGE_ROS_SRV_MAX]{};
     ClientInterface* cli_list[ROUTERBRIDGE_ROS_SRV_CLI_MAX]{};
+    ros2ino_action::ServerInterface* act_srv_list[ROUTERBRIDGE_ROS_ACT_SRV_MAX]{};
+    ros2ino_action::ClientInterface* act_cli_list[ROUTERBRIDGE_ROS_ACT_CLI_MAX]{};
 };
 
 inline void spin(Node* node) {
     if (node == nullptr) return;
     node->runPublishers();
+    node->runActions();
 }
 
 }
+
+namespace ros2ino_action {
+
+    template <typename ActionT>
+    Server<ActionT>* create_server(
+        ros2ino::Node* node,
+        const char* name,
+        typename Server<ActionT>::GoalCallback handle_goal,
+        typename Server<ActionT>::CancelCallback handle_cancel,
+        typename Server<ActionT>::AcceptedCallback handle_accepted,
+        void* callback_arg,
+        bool use_timestamps)
+    {
+        if (node == nullptr) return nullptr;
+
+        for (int i = 0; i < ROUTERBRIDGE_ROS_ACT_SRV_MAX; ++i) {
+            if (node->act_srv_list[i] == nullptr) {
+                auto* srv_ptr = new Server<ActionT>(
+                    name, handle_goal, handle_cancel, handle_accepted, callback_arg, use_timestamps);
+                if (!srv_ptr->register_()) {
+                    if (!srv_ptr->hasBoundCallbacks()) delete srv_ptr;
+                    return nullptr;
+                }
+                node->act_srv_list[i] = srv_ptr;
+                return srv_ptr;
+            }
+        }
+
+        return nullptr;
+    }
+
+    template <typename ActionT>
+    Client<ActionT>* create_client(
+        ros2ino::Node* node,
+        const char* name,
+        bool use_timestamps)
+    {
+        if (node == nullptr) return nullptr;
+
+        for (int i = 0; i < ROUTERBRIDGE_ROS_ACT_CLI_MAX; ++i) {
+            if (node->act_cli_list[i] == nullptr) {
+                auto* cli_ptr = new Client<ActionT>(name, use_timestamps);
+                if (!cli_ptr->register_()) {
+                    if (!cli_ptr->hasBoundCallbacks()) delete cli_ptr;
+                    return nullptr;
+                }
+                node->act_cli_list[i] = cli_ptr;
+                return cli_ptr;
+            }
+        }
+
+        return nullptr;
+    }
+
+} // namespace ros2ino_action
 
 #endif //ROUTERBRIDGE_ROS_NODE_H
